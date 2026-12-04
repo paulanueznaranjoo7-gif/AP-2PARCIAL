@@ -1,0 +1,43 @@
+include "globals.mzn";
+
+enum Women;
+enum Men;
+
+array[Women, Men] of int: wrank;
+array[Men, Women] of int: mrank;
+
+% VARIABLES DE DECISIÓN
+
+array[Men] of var Women: wife;
+array[Women] of var Men: husband;
+
+% RESTRICCIÓN 1: PAREJAS ÚNICAS
+% Si m está casado con w, w está casada con m
+
+constraint forall(m in Men)(
+    husband[wife[m]] = m
+);
+
+% RESTRICCIÓN 2: ESTABILIDAD
+% No puede haber un hombre y una mujer
+% que se prefieran mutuamente a sus parejas
+
+constraint forall(m in Men, w in Women)(
+    mrank[m,w] < mrank[m,wife[m]]
+    ->
+    wrank[w,m] >= wrank[w,husband[w]]
+);
+
+% FUNCIÓN OBJETIVO
+% Hombres que consiguen su primera opción
+
+var int: obj_men =
+    sum(m in Men)(
+        bool2int(mrank[m,wife[m]] = 1)
+    );
+
+% Mujeres que consiguen su primera opción
+
+var int: obj_women =
+    sum(w in Women)(
+        bool2int(wrank[w,husband[w]] = 1)
