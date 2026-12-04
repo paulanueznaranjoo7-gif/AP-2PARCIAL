@@ -1,0 +1,43 @@
+enum Women;
+enum Men;
+
+array[Women, Men] of int: wrank;
+array[Men, Women] of int: mrank;
+
+% Variables de decisión
+array[Men] of var Women: wife;
+array[Women] of var Men: husband;
+
+% Parejas únicas
+constraint forall(m in Men)(
+    husband[wife[m]] = m
+);
+
+% Estabilidad
+constraint forall(m in Men, w in Women)(
+    mrank[m,w] < mrank[m,wife[m]]
+    ->
+    wrank[w,m] >= wrank[w,husband[w]]
+);
+
+% Hombres que consiguen su primera opción
+var int: obj_men =
+    sum(m in Men)(
+        bool2int(mrank[m,wife[m]] = 1)
+    );
+
+% Mujeres que consiguen su primera opción
+var int: obj_women =
+    sum(w in Women)(
+        bool2int(wrank[w,husband[w]] = 1)
+    );
+
+% Minimizar la diferencia entre ambos
+solve minimize abs(obj_men - obj_women);
+
+output [
+    "wife : ", show([wife[m] | m in Men]), "\n",
+    "husband: ", show([husband[w] | w in Women]), "\n",
+    "obj_men:", show(obj_men), "\n",
+    "obj_women:", show(obj_women), "\n"
+];
