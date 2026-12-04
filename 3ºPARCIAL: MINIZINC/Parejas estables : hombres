@@ -41,3 +41,16 @@ var int: obj_men =
 var int: obj_women =
     sum(w in Women)(
         bool2int(wrank[w,husband[w]] = 1)
+
+% MAXIMIZAR LAS PRIMERAS OPCIONES DE LOS HOMBRES
+
+solve maximize obj_men;
+
+% MOSTRAR RESULTADOS
+
+output [
+    "wife : ", show([wife[m] | m in Men]), "\n",
+    "husband: ", show([husband[w] | w in Women]), "\n",
+    "obj_men:", show(obj_men), "\n",
+    "obj_women:", show(obj_women), "\n"
+];
