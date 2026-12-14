@@ -1,0 +1,45 @@
+include "globals.mzn";
+
+% Número de parcelas
+int: N;
+
+% Rango de las dosis permitidas
+int: min_dosis = 1;
+int: max_dosis = 30;
+
+% Salida
+output ["Dosis para cada parcela: \(dosis) suma =\(sum(dosis))"];
+
+% -------------------- Resuelve el ejercicio a partir de aquí
+array[1..N] of var min_dosis..max_dosis : dosis;
+
+%1º restricción: cada parcela debe recibir una cantidad de pesticida distinta
+constraint all_different(dosis);
+
+%2º restricción: en cualuwier grupo consecutivo de 3 parcelas,
+%la dosis de la parcela central no puede ser el promedio de las otras
+%recorremos como 1..N porqie no podemos recorrer las dosis que son dosis no parcelas que hay
+%utilizamos N-2 xq vamos a acceder a dosis[i + 2]
+constraint forall(i in 1..N-2) (
+  2 * dosis[i + 1] != (dosis[i] + dosis[i + 2]) 
+);
+
+% 3º restricción: las primeras N/2 parcelas deben recibir dosis mas altas que las ultimas
+constraint forall(i in 1..(N div 2), j in (N div 2 + 1)..N) (
+  dosis[i] < dosis[j]
+);
+
+%sumo las dosis
+var int: total_dosis = 
+sum(i in 1..N)(dosis[i]);
+
+solve minimize total_dosis;
+
+
+
+
+
+
+
+
+
