@@ -1,0 +1,76 @@
+% Use this editor as a MiniZinc scratch book
+% Parámetros del problema
+% Problema de flujo máximo en una red de tuberías de petróleo
+
+% Número de puntos de conexión en el sistema
+int: num_nodes;
+
+% Número de tuberías en el sistema
+int: num_edges;
+
+% Fuente principal
+int: source;
+
+% Contenedor o depósito final
+int: sink;
+
+% Definición de las tuberías: [punto de entrada, punto de salida]
+array[1..num_edges, 1..2] of int: edges;
+
+% Capacidad de cada tubería en litros/segundo
+array[1..num_edges] of int: capacity;
+
+% Rango de presión operativa seguro: [presión mínima, presión máxima]
+array[1..num_edges, 1..2] of int: pressure_range;
+
+% Presión base de cada tubería (presión mínima sin flujo)
+array[1..num_edges] of int: base_pressure;
+
+% Constante conocida
+int: k;
+
+% Variable de decisión que representa el flujo máximo que llega al contenedor
+var int: max_flow;
+
+% Variable de decisión que indica el volumen de agua en cada tubería
+array[1..num_edges] of var 0..max(capacity): flow;
+
+% Poner el código a partir de aquí -----------------------------
+%1º restriccion: (el flujo no puede ser negativo ni menor que capacidad)
+constraint forall(i in 1..num_edges) (
+  flow[i] >= 0 /\
+  flow[i] <= capacity[i]
+);
+
+%2º restricción: (suma total del flujo q entra == suma total del flujo que sale)
+constraint forall(n in 1..num_nodes
+    where n != source /\ n != sink ) (
+
+    sum(i in 1..num_edges where edges[i, 2] = n) %destino
+    (flow[i])
+    =
+    sum(i in 1..num_edges where edges[i, 1] = n) %origen
+    (flow[i])
+);
+
+%restricción de presión
+%PRESION ES POR CADA TUBERIA, NO NODO
+constraint forall(i in 1..num_edges) (
+
+    pressure_range[i, 1] <= base_pressure[i]+k*flow[i]
+   
+    /\
+    pressure_range[i, 2] >= base_pressure[i]+k*flow[i]
+);
+
+%calculmos flujo neto maximo que llega al sumidero
+constraint max_flow = 
+  sum(i in 1..num_edges where edges[i, 2] = sink)
+  (flow[i])
+  +
+  sum(i in 1..num_edges where edges[i, 1] = sink)
+  (flow[i])
+
+% Objetivo
+solve maximize max_flow;
+output ["max flow = ", show(max_flow)];
