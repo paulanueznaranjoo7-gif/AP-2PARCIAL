@@ -1,0 +1,48 @@
+% Use this editor as a MiniZinc scratch book
+include "globals.mzn";
+
+% Número de donantes/receptores
+int: n;
+set of int: PARTICIPANTS = 1..n;
+
+% Enumerado para las categorías (colores)
+enum COLOR = {Azul, Naranja, Verde, Rojo};
+
+% Matriz fija de compatibilidad (4x4) para los colores
+array[COLOR, COLOR] of int: compatibility = [|
+    100,  50,  20,   0 | % Azul
+     50, 100,   0,  70 | % Naranja
+     20,   0, 100,  60 | % Verde
+      0,  70,  60, 100 | % Rojo
+|];
+
+% Categorías de los donantes y receptores
+array[PARTICIPANTS] of COLOR: donor_categories;
+array[PARTICIPANTS] of COLOR: recipient_categories;
+
+% -----------------------------------------
+% Resuelve el ejercicio a partir de aquí
+% variable de desición, decide qu receptor corresponder, similar
+% a cuando haciamos array[Men] of var Women: wife;
+array[PARTICIPANTS] of var PARTICIPANTS: matching;
+
+%evitar repetir receptores
+constraint all_different(matching);
+%al importar el global tenemos acceso al all_different y vemos si es diferente
+
+%evitar transplantes sin probabilidad de exito
+constraint forall(i in PARTICIPANTS)(
+    compatibility[donor_categories[i],
+                  recipient_categories[matching[i]]] != 0
+);
+
+%recorremos donantes y sumamos compatibiidad con sus receptores
+var int : total_compatibility =
+sum(i in PARTICIPANTS)( compatibility[donor_categories[i],
+                      recipient_categories[matching[i]]]);
+
+solve maximize total_compatibility;
+output [
+    "Compatibilidad total: ", show(total_compatibility), "\n",
+    "Emparejamiento: ", show(matching), "\n"
+];
