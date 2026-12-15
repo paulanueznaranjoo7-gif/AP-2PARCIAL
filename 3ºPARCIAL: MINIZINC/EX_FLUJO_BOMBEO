@@ -1,0 +1,35 @@
+%1º Restricción: flujo no negativo y no superar la capacidad
+constraint forall(i in 1..num_edges)(
+    flow[i] >= 0 /\
+    flow[i] <= capacity[i]
+);
+
+%2º Restricción: conservación del flujo
+constraint forall(n in 1..num_nodes
+    where n != source /\ n != sink)(
+
+    sum(i in 1..num_edges where edges[i,2] = n)
+    (flow[i])
+    =
+    sum(i in 1..num_edges where edges[i,1] = n)
+    (flow[i])
+);
+
+%3º Restricción: capacidad de las estaciones de bombeo
+constraint forall(n in 1..num_nodes
+    where node_capacity[n] != -1)(
+
+    sum(i in 1..num_edges where edges[i,2] = n)
+    (flow[i]) <= node_capacity[n]
+);
+
+%Calculamos el flujo neto que llega al sumidero
+constraint max_flow =
+    sum(i in 1..num_edges where edges[i,2] = sink)
+    (flow[i])
+    -
+    sum(i in 1..num_edges where edges[i,1] = sink)
+    (flow[i]);
+
+%Función objetivo
+solve maximize max_flow;
