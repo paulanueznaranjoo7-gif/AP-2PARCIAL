@@ -1,0 +1,38 @@
+include "globals.mzn";
+
+int: maxAllowedEdge;
+int: numCities;
+
+set of int: City = 1..numCities;
+
+array[City, City] of int: distance;
+
+% Variable de decisión
+array[City] of var City: succ;
+
+%1º Restricción: formar un único circuito
+constraint circuit(succ);
+
+%2º Restricción: evitar trayectos inexistentes
+constraint forall(i in City)(
+    distance[i, succ[i]] != -1
+);
+
+%3º Restricción: no superar la distancia máxima permitida
+constraint forall(i in City)(
+    distance[i, succ[i]] <= maxAllowedEdge
+);
+
+%Calculamos el trayecto parcial de mayor distancia
+var int: maxEdge = max(i in City)(
+    distance[i, succ[i]]
+);
+
+%Objetivo
+solve minimize maxEdge;
+
+%Salida
+output [
+    "Trayecto: ", show(succ),
+    "\nDistancia parcial máxima: ", show(maxEdge)
+];
