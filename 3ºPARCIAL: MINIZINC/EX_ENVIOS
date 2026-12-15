@@ -1,0 +1,57 @@
+include "globals.mzn";
+
+int: n; % Número de envíos
+int: k; % Número de transportistas disponibles
+int: t; % Número de camiones disponibles
+
+array[1..n] of int: durations;      % Duración de cada envío
+array[1..n] of int: transportistas; % Transportistas necesarios para cada envío
+array[1..n] of int: camiones;       % Camiones necesarios para cada envío
+array[1..n] of int: priorities;     % Prioridad de cada envío (1 = crítico, 2 = normal)
+
+%Variables auxiliares y de decisión (las que creamos nosotros para resolver)
+% Cota superior segura para los tiempos de inicio y el tiempo total
+%Crea una constante entera (max_time) que suma todas 
+%las duraciones. Sirve como cota superior segura 
+%(el peor caso posible sería hacer todos los envíos uno detrás de otro sin solaparse).
+int: max_time = sum(durations);
+
+%Variables auxiliares y de decisión (las que creamos nosotros para resolver)
+array[1..n] of var 0..max_time: start_times;
+%Crea un array de variables de decisión (var): 
+%start_times[i] representa en qué momento empieza el envío i. 
+%Puede tomar cualquier valor entero entre 0 y max_time.
+
+
+var 0..max_time: total_time;
+%representa el momento en que termina el último envío (el tiempo total de toda la planificación
+
+
+% 1. Limitación de recursos (transportistas y camiones simultáneos)
+constraint cumulative(start_times, durations, transportistas, k);
+constraint cumulative(start_times, durations, camiones, t);
+cumulative es como un guardia de seguridad en el reloj que revisa cada hora y dice: "
+
+5A ver, ¿cuántos voluntarios y camiones están ocupados ahora mismo? 
+%¿Superan el límite? Si lo superan, esta planificación no vale".
+
+% 2. Conflicto de inicio: dos envíos no pueden empezar en el mismo instante
+constraint alldifferent(start_times);
+
+% 3. Prioridades: todo envío crítico (1) empieza antes que cualquier envío normal (2)
+%NO ES MATRIZ, RECORRO 2 VECES Y A LA VEZ
+%Para cada envío i que eliges, revisas todos los envíos j y comparas cómo se relacionan entre sí.
+%Todos los envíos críticos (prioridad 1) deben comenzar antes que los envíos normales
+constraint forall(i, j in 1..n where priorities[i] == 1 /\ priorities[j] == 2)(
+  start_times[i] < start_times[j]
+);
+
+% 4. Tiempo total necesario para completar todos los envíos
+constraint total_time = max(i in 1..n)(start_times[i] + durations[i]);
+
+solve minimize total_time;
+
+output [
+  "Tiempo total: \(show(total_time))\n",
+  "\(show([start_times[i] | i in 1..n]))\n"
+];
