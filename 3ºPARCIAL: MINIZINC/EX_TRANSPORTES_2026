@@ -1,0 +1,45 @@
+include "globals.mzn";
+
+% --- 1. PARÁMETROS (Datos de entrada) ---
+int: n; % Número de tareas
+int: W; % Trabajadores disponibles
+int: C; % Grúas disponibles
+int: p; % Número de relaciones de precedencia
+
+array[1..n] of int: duracion;     % Duración de cada tarea
+array[1..n] of int: trabajadores; % Trabajadores que requiere cada tarea
+array[1..n] of int: gruas;        % Grúas que requiere cada tarea
+
+% Matriz de precedencias: p filas y 2 columnas [tarea_previa, tarea_siguiente]
+array[1..p, 1..2] of int: prec;
+
+% Cota superior máxima (si se hicieran todas una detrás de otra)
+int: max_tiempo = sum(duracion);
+
+% --- 2. VARIABLES DE DECISIÓN ---
+array[1..n] of var 0..max_tiempo: inicio; % Momento en que empieza cada tarea
+var 0..max_tiempo: tiempo_total;          % Momento en que acaba la última tarea
+
+% --- 3. RESTRICCIONES ---
+
+% A) Limitación de recursos simultáneos (trabajadores y grúas)
+constraint cumulative(inicio, duracion, trabajadores, W);
+constraint cumulative(inicio, duracion, gruas, C);
+
+% B) Precedencias: la tarea previa (prec[i, 1]) debe TERMINAR antes de que empiece la siguiente (prec[i, 2])
+constraint forall(i in 1..p)(
+  %obliga a que el fin de la primera sea menor o igual que el 
+  %inicio de la segunda (es decir, que la segunda no empiece antes de tiempo).
+  inicio[prec[i, 1]] + duracion[prec[i, 1]] <= inicio[prec[i, 2]]
+);
+
+% C) Cálculo del tiempo total (cuando termina la tarea más tardía)
+constraint tiempo_total = max(i in 1..n)(inicio[i] + duracion[i]);
+
+% --- 4. OBJETIVO Y SALIDA ---
+solve minimize tiempo_total;
+
+output [
+  "Tiempo total: \(tiempo_total)\n",
+  "Inicios: \(inicio)\n"
+];
